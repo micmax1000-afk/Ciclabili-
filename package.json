@@ -1,0 +1,1 @@
+{"dependencies":{"@capacitor/android":"^6.0.0","@capacitor/core":"^6.0.0"},"description":"Ciclabile Italia - Piste ciclabili Italia - App Android","devDependencies":{"@capacitor/cli":"^6.0.0"},"name":"ciclabile-italia","private":true,"scripts":{"build":"mkdir -p www && cp index.html www/index.html"},"version":"1.0.0"}
