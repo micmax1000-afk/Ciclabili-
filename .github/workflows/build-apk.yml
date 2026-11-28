@@ -38,6 +38,11 @@ jobs:
           cp index.html www/index.html
           ls -la www/
 
+      - name: Scarica icona dal branch main
+        run: |
+          curl -L -o icon-512.png https://github.com/micmax1000-afk/Ciclabili-/raw/main/icon-512.png
+          ls -la icon-512.png
+
       - name: Prepara icona per Capacitor
         run: |
           # Usa icon-512.png come sorgente per generare tutte le icone Android
