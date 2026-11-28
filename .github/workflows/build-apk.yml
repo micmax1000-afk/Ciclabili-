@@ -17,10 +17,7 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Verifica Node
-        run: node -v && npm -v
-
-      - name: Setup Java 21 - richiesto da Capacitor 8
+      - name: Setup Java 21
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
@@ -36,22 +33,10 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/index.html
-          ls -la www/
 
-      - name: Scarica icona dal branch main
+      - name: Genera asset Android (icone e splash)
         run: |
-          curl -L -o icon-512.png https://github.com/micmax1000-afk/Ciclabili-/raw/main/icon-512.png
-          ls -la icon-512.png
-
-      - name: Prepara icona per Capacitor
-        run: |
-          # Usa icon-512.png come sorgente per generare tutte le icone Android
-          cp icon-512.png icon.png
-          ls -la icon.png
-
-      - name: Genera asset Android (icone adaptive)
-        run: |
-          npx cap assets generate --iconBackgroundColor "#168A45" || echo "asset generate fallito, continuo..."
+          npx @capawesome/capacitor-assets generate --android --iconBackgroundColor "#168A45" --splashBackgroundColor "#168A45"
 
       - name: Crea progetto Android
         run: |
