@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#16a34a">
+<title>Ciclabile Italia - Smartphone</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;height:100dvh;font-family:system-ui,-apple-system,Arial,sans-serif;background:#f6f7f5;color:#17211a;overscroll-behavior:none}
+header{position:fixed;top:0;left:0;right:0;z-index:1200;background:#fff;padding:8px 10px calc(8px + env(safe-area-inset-top));padding-top:calc(8px + env(safe-area-inset-top));box-shadow:0 2px 12px rgba(0,0,0,.12)}
+.toprow{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;background:#16a34a;color:#fff;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.toprow h1{font-size:17px;margin:0;line-height:1.1} .toprow p{margin:0;font-size:11px;color:#666}
+.toprow button{margin-left:auto;width:44px;height:44px;border:1px solid #ddd;background:#fff;border-radius:12px;font-size:20px}
+.searchrow{display:flex;gap:8px;margin-top:8px}
+.searchrow input{flex:1;height:44px;padding:0 12px;border:1px solid #ddd;border-radius:12px;font-size:16px;background:#f6f7f5}
+.searchrow button{height:44px;padding:0 14px;border-radius:12px;border:0;background:#16a34a;color:#fff;font-weight:700;font-size:15px}
+#map{position:fixed;inset:0;top:104px;bottom:0;z-index:1;background:#d7e8d0}
+/* FAB - bottoni tondi a destra */
+.fab{position:fixed;right:12px;z-index:1100;display:flex;flex-direction:column;gap:10px}
+.fab{top:132px}
+.fab button{width:52px;height:52px;border-radius:50%;border:0;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.22);font-size:22px}
+.fab button.primary{background:#16a34a;color:#fff}
+/* Barra carica in basso - sempre visibile */
+#bottomBar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:1150;background:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.22);padding:10px}
+#bottomBar .row{display:flex;gap:8px}
+#btnLoad{flex:1;height:52px;border:0;border-radius:14px;background:#16a34a;color:#fff;font-weight:800;font-size:16px}
+#btnLoad:disabled{opacity:.6}
+#btnLocate{width:52px;height:52px;border:1px solid #ddd;background:#fff;border-radius:14px;font-size:22px}
+#loadInfo{font-size:12px;color:#666;margin:6px 2px 0;text-align:center;min-height:16px}
+.progress{height:6px;background:#eee;border-radius:99px;overflow:hidden;margin-top:6px}
+.progress div{height:100%;width:0%;background:#16a34a;transition:width .3s}
+/* Sheet - pannello in basso trascinabile */
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:1180;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:78dvh;display:flex;flex-direction:column;transform:translateY(calc(100% - 48px));transition:transform .25s}
+#sheet.open{transform:translateY(0);padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#handle{padding:10px 0 6px;display:flex;justify-content:center;cursor:pointer;touch-action:none}
+#handle span{width:44px;height:5px;background:#ddd;border-radius:99px;display:block}
+#sheetHeader{display:flex;align-items:center;justify-content:space-between;padding:0 14px 8px}
+#sheetHeader b{font-size:16px}
+#sheetHeader button{border:0;background:#f6f7f5;padding:8px 12px;border-radius:99px;font-size:13px;font-weight:700}
+#sheetContent{overflow-y:auto;padding:0 14px 14px}
+.card{background:#f6f7f5;border-radius:14px;padding:12px;margin-bottom:10px}
+.card h2{font-size:15px;margin:0 0 8px}
+.hint{font-size:13px;color:#666;line-height:1.4}
+.layer{display:flex;gap:10px;align-items:center;padding:11px 4px;font-size:15px}
+.layer input{width:22px;height:22px;accent-color:#16a34a}
+.dot{width:16px;height:16px;border-radius:50%;flex-shrink:0}
+.stat{display:inline-block;background:#fff;border:1px solid #eee;padding:10px 12px;border-radius:12px;margin:4px 4px 0 0;font-size:14px}
+.btnRow{display:flex;gap:8px;flex-wrap:wrap}
+.btnRow button{flex:1;min-height:44px;border:1px solid #ddd;background:#fff;border-radius:12px;font-weight:700;font-size:14px}
+.btnRow button.ghost{background:#fff}
+#detail table{width:100%;font-size:14px;border-collapse:collapse} #detail td{padding:7px 4px;border-bottom:1px solid #eee}
+#searchResults button{display:block;width:100%;text-align:left;padding:12px;background:#fff;border:1px solid #eee;border-radius:12px;margin-top:6px;font-size:14px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom));background:#111827;color:#fff;padding:11px 16px;border-radius:99px;font-size:14px;z-index:2000;display:none;max-width:90vw;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+#errorBox{display:none;position:fixed;top:110px;left:10px;right:10px;z-index:1300;background:#fee2e2;border:2px solid #dc2626;color:#7f1d1d;padding:12px;border-radius:14px;font-size:13px}
+.chip{display:inline-block;padding:6px 10px;background:#e0f2fe;border-radius:99px;font-size:12px;font-weight:700;margin:2px}
+@media(min-width:821px){
+  header{max-width:420px;left:12px;top:12px;border-radius:18px;padding:10px}
+  #map{top:0}
+  #sheet{left:12px;right:auto;width:400px;top:150px;bottom:auto;max-height:calc(100dvh - 280px);border-radius:20px;transform:none;padding-bottom:0}
+  #sheet.open{padding-bottom:0}
+  #bottomBar{left:440px;max-width:520px;margin:0 auto;right:12px}
+  .fab{top:16px;right:12px}
+}
+.leaflet-control-zoom{margin-top:150px !important}
+</style>
+</head>
+<body>
+<header>
+<div class="toprow"><div class="logo">🚴</div><div><h1>Ciclabile Italia</h1><p>Smartphone • Dati © OpenStreetMap</p></div><button id="btnSheetTop" aria-label="Apri pannello">☰</button></div>
+<div class="searchrow"><input id="searchInput" type="search" placeholder="Cerca città... es. Milano" enterkeyhint="search"><button id="btnSearch">Cerca</button></div>
+</header>
+<div id="errorBox"><b>Errore:</b> <span id="errorText"></span></div>
+<div id="map"></div>
+<div class="fab">
+<button id="btnLocateFab" title="La mia posizione">📍</button>
+<button id="btnLayersFab" title="Strati">🗂️</button>
+<button id="btnFitFab" title="Zoom su dati">🎯</button>
+</div>
+<div id="bottomBar">
+<div class="row"><button id="btnLocate">📍</button><button id="btnLoad">📥 Carica zona visibile</button><button id="btnCancel" style="width:52px;height:52px;border:1px solid #ddd;background:#fff;border-radius:14px;font-size:18px">✕</button></div>
+<div id="loadInfo">Zooma su una città e premi Carica</div>
+<div class="progress"><div id="bar"></div></div>
+</div>
+<div id="sheet">
+<div id="handle"><span></span></div>
+<div id="sheetHeader"><b id="sheetTitle">📊 Strati & Dati</b><button id="btnCloseSheet">Chiudi ✕</button></div>
+<div id="sheetContent">
+<div class="card"><h2>📊 Statistiche</h2><div id="stats"><span class="hint">Carica una zona per vedere km e tratti.</span></div><div style="margin-top:8px"><span class="chip">✅ 1 solo file</span><span class="chip">📱 Ottimizzato telefono</span></div></div>
+<div class="card"><h2>🗂️ Strati visibili</h2><div id="layerList"></div></div>
+<div class="card"><h2>📍 Dettaglio percorso</h2><div id="detail"><span class="hint">Tocca un percorso in mappa per vedere nome, km, superficie.</span></div></div>
+<div class="card"><h2>⚡ Azioni</h2><div class="btnRow"><button id="btnZoom">🎯 Zoom su dati</button><button id="btnGpx">⬇️ GPX</button></div><div class="btnRow" style="margin-top:8px"><button id="btnClear">🗑️ Pulisci mappa</button><button id="btnTest">📍 Test Milano</button></div></div>
+<div class="card"><h2>ℹ️ Come si usa</h2><p class="hint">1. Cerca la tua città in alto<br>2. Zooma con le dita<br>3. Premi il bottone verde <b>Carica zona visibile</b><br>4. Tocca una linea colorata per il dettaglio<br>5. Trascina su questa linguetta per aprire/chiudere il pannello</p><div id="searchResults"></div></div>
+</div>
+</div>
+<div id="toast"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+window.addEventListener('error', function(e){ var b=document.getElementById('errorBox'); if(b){ b.style.display='block'; document.getElementById('errorText').textContent=e.message||'Errore'; } });
+function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(function(){ t.style.display='none'; },3500); }
+function haversine(c){ var tot=0; for(var i=1;i<c.length;i++){ var lon1=c[i-1][0],lat1=c[i-1][1],lon2=c[i][0],lat2=c[i][1]; var R=6371,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180; var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2); tot+=2*R*Math.asin(Math.sqrt(a)); } return tot; }
+function fmtKm(km){ if(km>=100) return Math.round(km)+' km'; if(km>=10) return km.toFixed(1)+' km'; return Math.round(km*1000)+' m'; }
+var LAYERS={eurovelo:{label:'EuroVelo',color:'#2563eb',w:5},ncn:{label:'Nazionali',color:'#dc2626',w:4},icn:{label:'Internazionali',color:'#9333ea',w:4},rcn:{label:'Regionali',color:'#ea580c',w:3},lcn:{label:'Locali',color:'#eab308',w:3},dedicated:{label:'Piste dedicate',color:'#15803d',w:3},track_lane:{label:'Corsie track/lane',color:'#22c55e',w:2.5},shared:{label:'Condivisi',color:'#4ade80',w:2.5},designated:{label:'Designate bici',color:'#86efac',w:2},allowed:{label:'Bici ammesse',color:'#bbf7d0',w:2}};
+var ORDER=Object.keys(LAYERS); var visible={}; ORDER.forEach(function(k){ visible[k]=true; });
+var allFeatures=[], abortCtrl=null, isLoading=false, map=null, geoLayers={}, userMarker=null;
+function classify(t){ t=t||{}; if(t.route==='bicycle'){ var net=(t.network||'').toLowerCase(); if(net==='ev'||net==='eurovelo'||t.eurovelo) return 'eurovelo'; if(net==='ncn') return 'ncn'; if(net==='icn') return 'icn'; if(net==='rcn') return 'rcn'; if(net==='lcn') return 'lcn'; } if(t.highway==='cycleway') return 'dedicated'; if(t.cycleway==='track'||t.cycleway==='lane') return 'track_lane'; if(t.cycleway==='shared'||t.cycleway==='shared_lane') return 'shared'; if(t.bicycle==='designated') return 'designated'; if(t.bicycle==='yes') return 'allowed'; return null; }
+function buildQuery(bbox,zoom){ var b='('+bbox[1]+','+bbox[0]+','+bbox[3]+','+bbox[2]+')'; var q=''; if(zoom<10){ q='relation["route"="bicycle"]'+b+';'; } else if(zoom<13){ q='way["highway"="cycleway"]'+b+'; way["cycleway"]'+b+'; relation["route"="bicycle"]'+b+';'; } else { q='way["highway"="cycleway"]'+b+'; way["cycleway"]'+b+'; way["bicycle"~"^(designated|yes)$"]'+b+'; relation["route"="bicycle"]'+b+';'; } return '[out:json][timeout:60];('+q+'); out geom;'; }
+function parseOverpass(data){ var feats=[], ways={}; (data.elements||[]).forEach(function(el){ if(el.type==='way'&&el.geometry&&el.geometry.length>1){ var coords=el.geometry.map(function(p){ return [p.lon,p.lat]; }); ways[el.id]=coords; var layer=classify(el.tags||{}); if(!layer) return; feats.push({type:'Feature',geometry:{type:'LineString',coordinates:coords},properties:Object.assign({},el.tags,{layer:layer,osm_id:'way/'+el.id,length_km:haversine(coords)})}); } }); (data.elements||[]).forEach(function(el){ if(el.type==='relation'&&el.members){ var lines=[]; el.members.forEach(function(m){ if(m.type==='way'&&m.geometry&&m.geometry.length>1) lines.push(m.geometry.map(function(p){ return [p.lon,p.lat]; })); else if(m.type==='way'&&ways[m.ref]) lines.push(ways[m.ref]); }); if(!lines.length) return; var layer2=classify(el.tags||{}); if(!layer2) return; var km=0; lines.forEach(function(l){ km+=haversine(l); }); var geom=lines.length===1?{type:'LineString',coordinates:lines[0]}:{type:'MultiLineString',coordinates:lines}; feats.push({type:'Feature',geometry:geom,properties:Object.assign({},el.tags,{layer:layer2,osm_id:'relation/'+el.id,length_km:km})}); } }); return feats; }
+function render(){ ORDER.forEach(function(k){ geoLayers[k].clearLayers(); if(!visible[k]) return; var list=allFeatures.filter(function(f){ return f.properties.layer===k; }); if(list.length) geoLayers[k].addData({type:'FeatureCollection',features:list}); }); var vis=allFeatures.filter(function(f){ return visible[f.properties.layer]; }); var km=0; vis.forEach(function(f){ km+=f.properties.length_km; }); document.getElementById('stats').innerHTML='<span class="stat"><b>'+vis.length+'</b> tratti</span><span class="stat"><b>'+fmtKm(km)+'</b> km</span><span class="stat"><b>'+allFeatures.length+'</b> caricati</span>'; }
+function showDetail(f){ var p=f.properties||{}; document.getElementById('detail').innerHTML='<table><tr><td>Nome</td><td>'+(p.name||'Senza nome')+'</td></tr><tr><td>Strato</td><td>'+(LAYERS[p.layer]?LAYERS[p.layer].label:p.layer)+'</td></tr><tr><td>Lunghezza</td><td>'+fmtKm(p.length_km||0)+'</td></tr><tr><td>Superficie</td><td>'+(p.surface||'-')+'</td></tr><tr><td>Rete</td><td>'+(p.network||p.ref||'-')+'</td></tr><tr><td>ID</td><td>'+(p.osm_id||'-')+'</td></tr></table>'; openSheet(); }
+function openSheet(){ document.getElementById('sheet').classList.add('open'); }
+function closeSheet(){ document.getElementById('sheet').classList.remove('open'); }
+function toggleSheet(){ document.getElementById('sheet').classList.toggle('open'); }
+function init(){
+  if(typeof L==='undefined'){ document.getElementById('errorBox').style.display='block'; document.getElementById('errorText').textContent='Leaflet non caricato - controlla connessione'; return; }
+  map=L.map('map',{preferCanvas:true, zoomControl:false}).setView([45.4642,9.19],6);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+  ORDER.forEach(function(k){ var cfg=LAYERS[k]; geoLayers[k]=L.geoJSON(null,{style:function(){ return {color:cfg.color,weight:cfg.w,opacity:0.9}; }, onEachFeature:function(feat,layer){ layer.on('click',function(){ showDetail(feat); }); }}).addTo(map); });
+  var listEl=document.getElementById('layerList'); ORDER.forEach(function(k){ var d=document.createElement('label'); d.className='layer'; d.innerHTML='<input type="checkbox" checked> <span class="dot" style="background:'+LAYERS[k].color+'"></span> '+LAYERS[k].label; d.querySelector('input').addEventListener('change',function(e){ visible[k]=e.target.checked; render(); }); listEl.appendChild(d); });
+  document.getElementById('handle').onclick=toggleSheet;
+  document.getElementById('btnSheetTop').onclick=toggleSheet;
+  document.getElementById('btnCloseSheet').onclick=closeSheet;
+  document.getElementById('btnLayersFab').onclick=openSheet;
+  document.getElementById('btnFitFab').onclick=zoomToData;
+  document.getElementById('btnZoom').onclick=zoomToData;
+  document.getElementById('btnLoad').onclick=function(){ loadData(); };
+  document.getElementById('btnCancel').onclick=function(){ if(abortCtrl) abortCtrl.abort(); };
+  document.getElementById('btnClear').onclick=function(){ allFeatures=[]; render(); toast('Pulito'); };
+  document.getElementById('btnGpx').onclick=function(){ var vis=allFeatures.filter(function(f){ return visible[f.properties.layer]; }); if(!vis.length){ toast('Niente da esportare'); return; } var out='<?xml version="1.0"?><gpx version="1.1" creator="Ciclabile"><trk><name>Ciclabile</name><trkseg>'; vis.slice(0,200).forEach(function(f){ var coords=f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates[0]; coords.forEach(function(pt){ out+='<trkpt lat="'+pt[1]+'" lon="'+pt[0]+'"></trkpt>'; }); }); out+='</trkseg></trk></gpx>'; var blob=new Blob([out],{type:'application/gpx+xml'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ciclabile.gpx'; a.click(); toast('GPX esportato'); };
+  document.getElementById('btnSearch').onclick=doSearch;
+  document.getElementById('searchInput').addEventListener('keydown',function(e){ if(e.key==='Enter') doSearch(); });
+  document.getElementById('btnTest').onclick=function(){ map.setView([45.4642,9.19],13); setTimeout(function(){ loadData(); },500); };
+  function locate(){ if(!navigator.geolocation){ toast('GPS non disponibile'); return; } toast('Cerco la tua posizione...'); navigator.geolocation.getCurrentPosition(function(pos){ var lat=pos.coords.latitude, lon=pos.coords.longitude; map.setView([lat,lon],14); if(userMarker) map.removeLayer(userMarker); userMarker=L.circleMarker([lat,lon],{radius:10,color:'#fff',fillColor:'#2563eb',fillOpacity:1,weight:3}).addTo(map); toast('Sei qui - premi Carica'); }, function(){ toast('Attiva il GPS e consenti posizione'); }); }
+  document.getElementById('btnLocate').onclick=locate; document.getElementById('btnLocateFab').onclick=locate;
+  // trascina mappa -> nascondi sheet per vedere mappa
+  map.on('movestart', function(){ if(window.innerWidth<821) closeSheet(); });
+  toast('Pronto - cerca la città o premi Test Milano');
+}
+function zoomToData(){ if(!allFeatures.length){ toast('Carica prima una zona'); return; } var minLat=90,maxLat=-90,minLon=180,maxLon=-180; function walk(c){ c.forEach(function(pt){ if(Array.isArray(pt[0])){ walk(pt); return; } if(pt[1]<minLat)minLat=pt[1]; if(pt[1]>maxLat)maxLat=pt[1]; if(pt[0]<minLon)minLon=pt[0]; if(pt[0]>maxLon)maxLon=pt[0]; }); } allFeatures.forEach(function(f){ walk(f.geometry.coordinates); }); map.fitBounds([[minLat,minLon],[maxLat,maxLon]]); }
+async function doSearch(){ var q=document.getElementById('searchInput').value.trim(); if(q.length<3){ toast('Scrivi almeno 3 caratteri'); return; } try{ var res=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=it&q='+encodeURIComponent(q)); var data=await res.json(); var box=document.getElementById('searchResults'); box.innerHTML=''; if(!data.length){ box.innerHTML='<p class="hint">Nessun risultato</p>'; return; } data.forEach(function(item){ var b=document.createElement('button'); b.textContent=item.display_name.split(',').slice(0,2).join(','); b.onclick=function(){ map.setView([parseFloat(item.lat),parseFloat(item.lon)],13); box.innerHTML=''; openSheet(); }; box.appendChild(b); }); }catch(e){ toast('Errore ricerca'); } }
+async function loadData(){ var b=map.getBounds(); var bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]; var w=bbox[2]-bbox[0], h=bbox[3]-bbox[1]; if(Math.max(w,h)>2.2){ toast('Zooma di più - zona troppo grande'); return; } if(isLoading&&abortCtrl) abortCtrl.abort(); isLoading=true; abortCtrl=new AbortController(); document.getElementById('btnLoad').disabled=true; document.getElementById('loadInfo').textContent='Connessione a Overpass...'; var query=buildQuery(bbox, map.getZoom()); var endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']; var lastErr=null; for(var i=0;i<endpoints.length;i++){ try{ document.getElementById('loadInfo').textContent='Provo server '+(i+1)+'/3...'; document.getElementById('bar').style.width=(10+i*25)+'%'; var res=await fetch(endpoints[i],{method:'POST',headers:{'Content-Type':'text/plain'},body:query,signal:abortCtrl.signal}); if(!res.ok) throw new Error('HTTP '+res.status); var data=await res.json(); var feats=parseOverpass(data); var seen={}; allFeatures.forEach(function(f){ seen[f.properties.osm_id]=1; }); var added=0; feats.forEach(function(f){ if(!seen[f.properties.osm_id]){ allFeat
