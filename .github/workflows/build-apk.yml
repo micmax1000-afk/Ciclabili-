@@ -48,8 +48,9 @@ jobs:
           mkdir -p android/app/src/main/res/values
           mkdir -p android/app/src/main/res/drawable
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-          cp android-icons/colors.xml android/app/src/main/res/values/colors.xml
+          # Non copiamo colors.xml per evitare conflitto con ic_launcher_background generato da Capacitor
           cp android-icons/drawable/ic_launcher_foreground.xml android/app/src/main/res/drawable/ic_launcher_foreground.xml
+          cp android-icons/drawable/ic_launcher_background.xml android/app/src/main/res/drawable/ic_launcher_background.xml
           cp android-icons/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           echo "Icone copiate:"
           find android/app/src/main/res -name "ic_launcher*" -o -name "colors.xml" | sort
