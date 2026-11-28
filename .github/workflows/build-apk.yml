@@ -34,6 +34,12 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
 
+      - name: Prepara icona sorgente
+        run: |
+          mkdir -p assets
+          cp icon-512.png assets/logo.png
+          cp icon-512.png assets/icon.png
+
       - name: Genera asset Android (icone e splash)
         run: |
           npx @capawesome/capacitor-assets generate --android --iconBackgroundColor "#168A45" --splashBackgroundColor "#168A45"
