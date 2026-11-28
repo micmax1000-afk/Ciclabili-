@@ -38,6 +38,16 @@ jobs:
           cp index.html www/index.html
           ls -la www/
 
+      - name: Prepara icona per Capacitor
+        run: |
+          # Usa icon-512.png come sorgente per generare tutte le icone Android
+          cp icon-512.png icon.png
+          ls -la icon.png
+
+      - name: Genera asset Android (icone adaptive)
+        run: |
+          npx cap assets generate --iconBackgroundColor "#168A45" || echo "asset generate fallito, continuo..."
+
       - name: Crea progetto Android
         run: |
           npx cap add android || echo "android gia esistente"
