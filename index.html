@@ -59,11 +59,11 @@ input[type="search"]{width:100%;height:46px;padding:0 12px;border:1px solid #ddd
 <div id="loadInfo"></div>
 <div id="barWrap"><div id="bar"></div></div>
 <button id="fabLoad">📥 Carica zona visibile</button>
-<button id="fabLocate" title="La mia posizione">📍</button>
+<button id="fabLocate" title="La mia posizione" aria-label="La mia posizione">📍</button>
 
 <div id="overlay"></div>
 <div id="menu">
-  <div id="menuHeader"><b>☰ Menu</b><button id="btnCloseMenu">✕</button></div>
+  <div id="menuHeader"><b>☰ Menu</b><button id="btnCloseMenu" aria-label="Chiudi menu">✕</button></div>
   <div id="menuContent">
     <div class="card"><h2>🔍 Cerca</h2><input id="searchInput" type="search" placeholder="Cerca città... es. Milano"><div style="height:8px"></div><button id="btnSearch" class="primary" style="width:100%;height:46px;border:0;border-radius:12px;font-weight:700">Cerca</button><div id="searchResults"></div></div>
     <div class="card"><h2>📥 Dati</h2><p class="hint">Zooma su una città e premi Carica. Carica solo la zona che vedi.</p><button id="btnLoadMenu" class="primary" style="width:100%;height:50px;border:0;border-radius:12px;font-weight:800;font-size:16px">📥 Carica zona visibile</button><div class="btnRow" style="margin-top:8px"><button id="btnCancel">Annulla</button><button id="btnClear">🗑️ Pulisci</button></div></div>
@@ -110,6 +110,7 @@ function init(){
   document.getElementById('btnClear').onclick=function(){ allFeatures=[]; render(); toast('Pulito'); };
   document.getElementById('btnZoom').onclick=function(){ closeMenu(); zoomToData(); };
   document.getElementById('btnGpx').onclick=function(){ var vis=allFeatures.filter(function(f){ return visible[f.properties.layer]; }); if(!vis.length){ toast('Niente da esportare'); return; } var out='<?xml version="1.0"?><gpx version="1.1" creator="Ciclabile"><trk><name>Ciclabile</name>'; vis.forEach(function(f){ var lines=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates; lines.forEach(function(coords){ if(!coords||coords.length<2) return; out+='<trkseg>'; coords.forEach(function(pt){ out+='<trkpt lat="'+pt[1]+'" lon="'+pt[0]+'"></trkpt>'; }); out+='</trkseg>'; }); }); out+='</trk></gpx>'; var blob=new Blob([out],{type:'application/gpx+xml'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ciclabile.gpx'; a.click(); toast('GPX esportato'); };
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeMenu(); });
   document.getElementById('btnSearch').onclick=doSearch;
   document.getElementById('searchInput').addEventListener('keydown',function(e){ if(e.key==='Enter') doSearch(); });
   document.getElementById('btnTest').onclick=function(){ closeMenu(); map.setView([45.4642,9.19],13); setTimeout(function(){ loadData(); },500); };
