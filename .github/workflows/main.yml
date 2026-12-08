@@ -20,6 +20,7 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: '24'
+          cache: 'npm'
       - name: Verifica Node
         run: node -v && npm -v
       - name: Setup Java 21
@@ -35,18 +36,16 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/index.html
-      - name: Prepara icona sorgente
-        run: |
-          mkdir -p assets
-          cp icon-512.png assets/logo.png
-          cp icon-512.png assets/icon.png
+          cp icon-512.png www/icon-512.png
       - name: Crea progetto Android
         run: |
           npx cap add android
           npx cap sync android
-      - name: Genera asset Android (icone e splash)
+      - name: Applica icone personalizzate
         run: |
-          npx @capawesome/capacitor-assets generate --android --iconBackgroundColor "#168A45" --splashBackgroundColor "#168A45"
+          cp -r android-icons/drawable/*.xml android/app/src/main/res/drawable/
+          cp -r android-icons/mipmap-anydpi-v26/*.xml android/app/src/main/res/mipmap-anydpi-v26/
+          cp -r android-icons/colors.xml android/app/src/main/res/values/colors.xml
       - name: Sincronizza dopo le icone
         run: npx cap sync android
       - name: Compila APK
@@ -61,6 +60,11 @@ jobs:
         with:
           name: Ciclabile-Italia-APK
           path: Ciclabile-Italia.apk
+      - name: Carica sito per Pages
+        uses: actions/upload-artifact@v5
+        with:
+          name: www-sito
+          path: www/
 
   deploy-pages:
     runs-on: ubuntu-latest
@@ -69,14 +73,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
+      - name: Scarica sito
+        uses: actions/download-artifact@v5
+        with:
+          name: www-sito
+          path: www
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload sito
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: 'www'
       - name: Deploy Pages
         id: deployment
         uses: actions/deploy-pages@v4
