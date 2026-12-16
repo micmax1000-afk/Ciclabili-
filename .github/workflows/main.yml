@@ -42,6 +42,7 @@ jobs:
           mkdir -p android/public
           cp index.html android/public/index.html
           cp icon-512.png android/public/icon-512.png
+          cp node_modules/@capacitor/android/capacitor.js android/public/capacitor.js
           npx cap add android
           npx cap sync android
       - name: Applica icone personalizzate
