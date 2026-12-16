@@ -1,0 +1,24 @@
+# Dipendenze Node
+node_modules/
+
+# Cartella web generata dalla build (contiene solo la copia di index.html)
+www/
+
+# Progetto Android generato a ogni build
+android/
+
+# Asset icona generati dal workflow
+assets/logo.png
+assets/icon.png
+
+# Build Android
+*.apk
+.gradle/
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+
+# Log e file temporanei
+*.log
+.DS_Store
