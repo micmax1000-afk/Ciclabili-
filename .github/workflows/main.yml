@@ -41,6 +41,10 @@ jobs:
       - name: Crea progetto Android e genera runtime per il plugin GPS
         run: |
           npx cap add android
+          mkdir -p android/app/src/main/assets/public
+          cp index.html android/app/src/main/assets/public/index.html
+          cp icon-512.png android/app/src/main/assets/public/icon-512.png
+          cp node_modules/@capacitor/core/dist/capacitor.js android/app/src/main/assets/public/capacitor.js
           npx cap sync android
       - name: Applica icone personalizzate
         run: |
