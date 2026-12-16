@@ -45,7 +45,6 @@ jobs:
         run: |
           cp -r android-icons/drawable/*.xml android/app/src/main/res/drawable/
           cp -r android-icons/mipmap-anydpi-v26/*.xml android/app/src/main/res/mipmap-anydpi-v26/
-          cp -r android-icons/colors.xml android/app/src/main/res/values/colors.xml
       - name: Sincronizza dopo le icone
         run: npx cap sync android
       - name: Compila APK
