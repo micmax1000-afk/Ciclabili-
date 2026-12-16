@@ -106,7 +106,7 @@ function fmtKm(km){ if(km>=100) return Math.round(km)+' km'; if(km>=10) return k
 var LAYERS={eurovelo:{label:'EuroVelo',color:'#1E40AF',w:6},ncn:{label:'Nazionali',color:'#B91C1C',w:5},icn:{label:'Internazionali',color:'#6D28D9',w:5},rcn:{label:'Regionali',color:'#EA580C',w:5},lcn:{label:'Locali',color:'#A16207',w:4.5},dedicated:{label:'Piste dedicate',color:'#047857',w:5},track_lane:{label:'Corsie track/lane',color:'#0E7490',w:4.5},shared:{label:'Condivisi',color:'#BE185D',w:4.5},designated:{label:'Designate bici',color:'#312E81',w:4},allowed:{label:'Bici ammesse',color:'#78350F',w:4}};
 var ORDER=Object.keys(LAYERS); var visible={}; ORDER.forEach(function(k){ visible[k]=true; });
 // FIX: geoLayersHalo definito QUI, prima di usarlo - era questo l'errore dello screenshot
-var allFeatures=[], abortCtrl=null, isLoading=false, map=null, geoLayers={}, geoLayersHalo={}, userMarker=null;
+var allFeatures=[], abortCtrl=null, isLoading=false, map=null, geoLayers={}, geoLayersHalo={}, userMarker=null, userAccuracy=null;
 function classify(t){ t=t||{}; if(t.route==='bicycle'){ var net=(t.network||'').toLowerCase(); if(net==='ev'||net==='eurovelo'||t.eurovelo) return 'eurovelo'; if(net==='ncn') return 'ncn'; if(net==='icn') return 'icn'; if(net==='rcn') return 'rcn'; if(net==='lcn') return 'lcn'; } if(t.highway==='cycleway') return 'dedicated'; if(t.cycleway==='track'||t.cycleway==='lane') return 'track_lane'; if(t.cycleway==='shared'||t.cycleway==='shared_lane') return 'shared'; if(t.bicycle==='designated') return 'designated'; if(t.bicycle==='yes') return 'allowed'; return null; }
 function buildQuery(bbox,zoom){ var b='('+bbox[1]+','+bbox[0]+','+bbox[3]+','+bbox[2]+')'; var q=''; if(zoom<10){ q='relation["route"="bicycle"]'+b+';'; } else if(zoom<13){ q='way["highway"="cycleway"]'+b+'; way["cycleway"]'+b+'; relation["route"="bicycle"]'+b+';'; } else { q='way["highway"="cycleway"]'+b+'; way["cycleway"]'+b+'; way["bicycle"~"^(designated|yes)$"]'+b+'; relation["route"="bicycle"]'+b+';'; } return '[out:json][timeout:60];('+q+'); out geom;'; }
 function parseOverpass(data){ var feats=[], ways={}; (data.elements||[]).forEach(function(el){ if(el.type==='way'&&el.geometry&&el.geometry.length>1){ var coords=el.geometry.map(function(p){ return [p.lon,p.lat]; }); ways[el.id]=coords; var layer=classify(el.tags||{}); if(!layer) return; feats.push({type:'Feature',geometry:{type:'LineString',coordinates:coords},properties:Object.assign({},el.tags,{layer:layer,osm_id:'way/'+el.id,length_km:haversine(coords)})}); } }); (data.elements||[]).forEach(function(el){ if(el.type==='relation'&&el.members){ var lines=[]; el.members.forEach(function(m){ if(m.type==='way'&&m.geometry&&m.geometry.length>1) lines.push(m.geometry.map(function(p){ return [p.lon,p.lat]; })); else if(m.type==='way'&&ways[m.ref]) lines.push(ways[m.ref]); }); if(!lines.length) return; var layer2=classify(el.tags||{}); if(!layer2) return; var km=0; lines.forEach(function(l){ km+=haversine(l); }); var geom=lines.length===1?{type:'LineString',coordinates:lines[0]}:{type:'MultiLineString',coordinates:lines}; feats.push({type:'Feature',geometry:geom,properties:Object.assign({},el.tags,{layer:layer2,osm_id:'relation/'+el.id,length_km:km})}); } }); return feats; }
@@ -133,7 +133,52 @@ function init(){
   document.getElementById('btnSearch').onclick=doSearch;
   document.getElementById('searchInput').addEventListener('keydown',function(e){ if(e.key==='Enter') doSearch(); });
   document.getElementById('btnTest').onclick=function(){ closeMenu(); map.setView([45.4642,9.19],13); setTimeout(function(){ loadData(); },500); };
-  function locate(){ closeMenu(); if(!navigator.geolocation){ toast('GPS non disponibile'); return; } toast('Cerco la tua posizione...'); navigator.geolocation.getCurrentPosition(function(pos){ var lat=pos.coords.latitude, lon=pos.coords.longitude; map.setView([lat,lon],14); if(userMarker) map.removeLayer(userMarker); userMarker=L.circleMarker([lat,lon],{radius:10,color:'#fff',fillColor:'#2563eb',fillOpacity:1,weight:3}).addTo(map); toast('Sei qui - premi Carica'); }, function(){ toast('Attiva il GPS e consenti posizione'); }); }
+  function showPosition(pos){
+    var lat=pos.coords.latitude, lon=pos.coords.longitude, acc=pos.coords.accuracy||0;
+    map.setView([lat,lon], acc && acc<100 ? 15 : 14);
+    if(userMarker) map.removeLayer(userMarker);
+    if(userAccuracy) map.removeLayer(userAccuracy);
+    if(acc) userAccuracy=L.circle([lat,lon],{radius:acc,color:'#2563eb',weight:1,fillColor:'#2563eb',fillOpacity:.15}).addTo(map);
+    userMarker=L.circleMarker([lat,lon],{radius:10,color:'#fff',fillColor:'#2563eb',fillOpacity:1,weight:3}).addTo(map);
+    toast(acc ? 'Sei qui (±'+Math.round(acc)+' m) - premi Carica' : 'Sei qui - premi Carica');
+  }
+  function locateError(err){
+    var msg=(err && err.message) ? err.message : '';
+    if(msg.indexOf('not declared in manifest')>=0) toast('Permesso posizione mancante in questa versione dell\'app');
+    else if((err && err.code===1) || /denied|permission/i.test(msg)) toast('Posizione negata: consentila nelle impostazioni dell\'app');
+    else toast('Posizione non trovata: attiva il GPS e riprova all\'aperto');
+  }
+  // App Android (Capacitor, pagina senza bundler): il plugin Geolocation non
+  // viene importato, quindi lo chiamiamo tramite il bridge nativo. I permessi
+  // ACCESS_COARSE/FINE_LOCATION sono dichiarati nel manifest dai workflow.
+  function nativeGeo(method, options){
+    var cap=window.Capacitor;
+    if(!cap) return null;
+    var plugin=cap.Plugins && cap.Plugins.Geolocation;
+    if(plugin && typeof plugin[method]==='function') return plugin[method](options);
+    var declared=(cap.PluginHeaders||[]).some(function(h){ return h && h.name==='Geolocation'; });
+    if(declared && typeof cap.nativePromise==='function') return cap.nativePromise('Geolocation', method, options||{});
+    return null;
+  }
+  async function locate(){
+    closeMenu();
+    toast('Cerco la tua posizione...');
+    try{
+      var permPromise=nativeGeo('requestPermissions', {});
+      if(permPromise){
+        var perm=await permPromise;
+        if(perm && perm.location!=='granted' && perm.coarseLocation!=='granted'){
+          toast('Posizione negata: consentila nelle impostazioni dell\'app');
+          return;
+        }
+        showPosition(await nativeGeo('getCurrentPosition', {enableHighAccuracy:true, timeout:20000, maximumAge:0}));
+        return;
+      }
+    }catch(err){ locateError(err); return; }
+    // Versione web (GitHub Pages): geolocalizzazione del browser.
+    if(!navigator.geolocation){ toast('GPS non disponibile su questo dispositivo'); return; }
+    navigator.geolocation.getCurrentPosition(showPosition, locateError, {enableHighAccuracy:true, timeout:20000, maximumAge:0});
+  }
   document.getElementById('fabLocate').onclick=locate; document.getElementById('btnLocateMenu').onclick=locate;
   toast('Mappa a tutto schermo - apri ☰ per il menu');
 }
