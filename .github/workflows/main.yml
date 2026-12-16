@@ -37,6 +37,7 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
           cp icon-512.png www/icon-512.png
+          cp node_modules/@capacitor/android/capacitor.js www/capacitor.js
       - name: Crea progetto Android e genera runtime per il plugin GPS
         run: |
           mkdir -p android/public
