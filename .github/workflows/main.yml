@@ -43,10 +43,6 @@ jobs:
           cp index.html android/public/index.html
           cp icon-512.png android/public/icon-512.png
           npx cap sync android
-      - name: Crea progetto Android
-        run: |
-          npx cap add android
-          npx cap sync android
       - name: Applica icone personalizzate
         run: |
           cp -r android-icons/drawable/*.xml android/app/src/main/res/drawable/
