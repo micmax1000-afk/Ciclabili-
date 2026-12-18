@@ -767,6 +767,14 @@ button:active{transform:scale(.97)}
 
 #navArrow{font-size:44px;line-height:1}
 #navText small{font-weight:500;opacity:.92;font-size:14px}
+
+/* Vista 3D prospettica 1.10.0 */
+body{background:linear-gradient(#bcd8f2 0 16%,#d7e8d0 16%)}
+#map{transition:transform .6s ease}
+body.mode3d #map{transform:perspective(520px) rotateX(52deg) scale(1.75);transform-origin:50% 78%}
+body.mode3d .leaflet-control-zoom{display:none}
+#btn3d{position:fixed;right:12px;bottom:calc(170px + env(safe-area-inset-bottom));z-index:1150;width:52px;height:52px;border:0;border-radius:18px;background:rgba(255,255,255,.97);box-shadow:0 6px 16px rgba(30,60,30,.25);font-weight:800;font-size:16px;color:#14532d}
+body.mode3d #btn3d{background:#14532d;color:#fff}
 </style>
 </head>
 <body>
@@ -782,7 +790,7 @@ button:active{transform:scale(.97)}
 <div id="loadInfo"></div>
 <div id="barWrap"><div id="bar"></div></div>
 <div id="bottomBar"><button id="fabLoad">📥<br>Piste</button><button id="btnBottomRoute">🧭<br>Percorso</button><button id="btnBottomRide">🔴<br>Registra</button></div><div id="navBanner" style="display:none"><div id="navArrow">⬆️</div><div id="navText"></div><button id="btnNavStop">✕ Ferma</button></div>
-<button id="fabLocate" title="La mia posizione" aria-label="La mia posizione">📍</button>
+<button id="btn3d" aria-label="Vista 2D 3D">3D</button><button id="fabLocate" title="La mia posizione" aria-label="La mia posizione">📍</button>
 
 <div id="detailSheet"><button id="btnCloseDetail" aria-label="Chiudi dettaglio">✕</button><h3 id="detailTitle"></h3><div class="meta" id="detailMeta"></div><div class="row"><a id="detailNav" class="primary" target="_blank" rel="noopener">🧭 Portami qui</a><button id="btnDetailZoom">🎯 Centra</button></div></div>
 <div id="overlay"></div>
@@ -800,7 +808,7 @@ button:active{transform:scale(.97)}
     <div class="card"><h2>🚴 Registra il giro</h2><p class="hint" id="rideInfo">Nessun giro registrato.</p><div class="btnRow"><button id="btnRide">▶️ Inizia registrazione</button></div><div class="btnRow" style="margin-top:8px"><button id="btnRideGpx">⬇️ GPX del giro</button><button id="btnRideClear">🗑️ Cancella giro</button></div></div>
     <div class="card"><h2>🧭 Percorso in bici A → B</h2><p class="hint" id="routeInfo">Scegli partenza e arrivo toccando la mappa.</p><div class="btnRow"><button id="btnPickA">🟢 Partenza</button><button id="btnPickB">🔴 Arrivo</button></div><div class="btnRow" style="margin-top:8px"><button id="btnRoute" class="primary" style="border:0;border-radius:12px;font-weight:800">Calcola percorso</button><button id="btnRouteClear">🗑️ Cancella</button></div><div class="btnRow" style="margin-top:8px"><button id="btnNavigate" class="primary" style="display:none;border:0;border-radius:12px;font-weight:800;background:#14532d;color:#fff;padding:14px">▶ Avvia navigazione</button></div><div class="btnRow" style="margin-top:8px"><button id="btnRouteGpx">⬇️ GPX percorso</button></div></div>
     <div class="card"><h2>⚡ Azioni</h2><div class="btnRow"><button id="btnZoom">🎯 Zoom su dati</button><button id="btnGpx">⬇️ GPX</button></div><div class="btnRow" style="margin-top:8px"><button id="btnLocateMenu">📍 La mia posizione</button><button id="btnTest">📍 Test Milano</button></div><div class="btnRow" style="margin-top:8px"><button id="btnTiles">🗺️ Scarica mappa zona</button><button id="btnCacheClear">🗑️ Svuota cache</button></div><div class="btnRow" style="margin-top:8px"><button id="btnGpxImport">📂 Importa GPX</button><button id="btnGpxClear" style="display:none">🗑️ Rimuovi traccia</button></div><input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,text/xml" style="display:none"></div>
-    <div class="card"><p class="hint">Mappa a tutto schermo. Tutto il resto è qui nel menù ☰ in alto a destra.<br>Colori scuri + bordo bianco per vedersi bene al sole.</p><p class="hint">Versione 1.9.0</p></div>
+    <div class="card"><p class="hint">Mappa a tutto schermo. Tutto il resto è qui nel menù ☰ in alto a destra.<br>Colori scuri + bordo bianco per vedersi bene al sole.</p><p class="hint">Versione 1.10.0</p></div>
   </div>
 </div>
 <div id="toast"></div>
@@ -879,8 +887,8 @@ function navArrow(st){ if(st.type==='arrive') return '🏁'; var m=st.mod||''; i
 function distToRouteM(lat,lon){ var best=1e12; for(var i=0;i<routeCoords.length;i++){ var d=haversine([[lon,lat],[routeCoords[i][1],routeCoords[i][0]]])*1000; if(d<best) best=d; } return best; }
 async function reroute(lat,lon){ if(!routeB||Date.now()-lastReroute<20000) return; lastReroute=Date.now(); document.getElementById('navText').innerHTML='↩️ Fuori percorso, ricalcolo...'; speakNav('Fuori percorso, ricalcolo'); routeA=[lat,lon]; await calcRoute(); navStepIdx=0; lastSpoken=''; spokenNear=''; }
 function updateNav(lat,lon){ if(!navigating||!routeSteps.length) return; if(distToRouteM(lat,lon)>70){ reroute(lat,lon); return; } while(navStepIdx<routeSteps.length-1){ var nxt=routeSteps[navStepIdx+1]; var d=haversine([[lon,lat],[nxt.lon,nxt.lat]])*1000; if(d<25) navStepIdx++; else break; } var next=routeSteps[Math.min(navStepIdx+1,routeSteps.length-1)]; var dNext=Math.round(haversine([[lon,lat],[next.lon,next.lat]])*1000); var remain=0; for(var i=navStepIdx;i<routeSteps.length;i++) remain+=routeSteps[i].dist||0; var mins=Math.max(1,Math.round(remain/1000/15*60)); var spd=(navSpeedKmh!=null)?(' · '+navSpeedKmh.toFixed(0)+' km/h'):''; document.getElementById('navArrow').textContent=navArrow(next); document.getElementById('navText').innerHTML=navInstruction(next)+(dNext>30?' tra '+dNext+' m':'')+'<br><small>Restano '+fmtKm(remain/1000)+' · circa '+mins+' min'+spd+'</small>'; var key=navStepIdx+':'+(dNext<60?'near':dNext<220?'far':''); if((dNext<220&&dNext>=60)||dNext<60){ if(spokenNear!==key){ spokenNear=key; speakNav(navInstruction(next)+(dNext>=60?' tra '+dNext+' metri':'')); } } if(next.type==='arrive'&&dNext<30){ speakNav('Sei arrivato a destinazione'); stopNav(); toast('🏁 Sei arrivato'); } }
-function startNav(){ if(!routeCoords){ toast('Calcola prima un percorso'); return; } navigating=true; navStepIdx=0; lastSpoken=''; closeMenu(); document.getElementById('navBanner').style.display='flex'; document.getElementById('navText').textContent='Navigazione avviata'; document.getElementById('navArrow').textContent='🧭'; if(map.getZoom()<16) map.setView(map.getCenter(),16); if(window.startGpsFollow) window.startGpsFollow(); var lp=window.getLastPos?window.getLastPos():null; if(lp) updateNav(lp[0],lp[1]); }
-function stopNav(){ navigating=false; document.getElementById('navBanner').style.display='none'; try{ speechSynthesis.cancel(); }catch(e){} }
+function startNav(){ if(!routeCoords){ toast('Calcola prima un percorso'); return; } navigating=true; navStepIdx=0; document.body.classList.add('mode3d'); document.getElementById('btn3d').textContent='2D'; lastSpoken=''; closeMenu(); document.getElementById('navBanner').style.display='flex'; document.getElementById('navText').textContent='Navigazione avviata'; document.getElementById('navArrow').textContent='🧭'; if(map.getZoom()<16) map.setView(map.getCenter(),16); if(window.startGpsFollow) window.startGpsFollow(); var lp=window.getLastPos?window.getLastPos():null; if(lp) updateNav(lp[0],lp[1]); }
+function stopNav(){ navigating=false; document.body.classList.remove('mode3d'); document.getElementById('btn3d').textContent='3D'; document.getElementById('navBanner').style.display='none'; try{ speechSynthesis.cancel(); }catch(e){} }
 function init(){
   if(typeof L==='undefined'){ document.getElementById('errorBox').style.display='block'; document.getElementById('errorText').textContent='Leaflet non caricato - controlla connessione'; return; }
   var startLat=(savedView&&isFinite(savedView.lat))?savedView.lat:45.4642, startLon=(savedView&&isFinite(savedView.lon))?savedView.lon:9.19, startZoom=(savedView&&isFinite(savedView.zoom))?Math.min(19,Math.max(3,savedView.zoom)):6;
@@ -960,7 +968,7 @@ renderRecent();
   document.getElementById('btnBottomRoute').onclick=function(){ openMenu(); setTimeout(function(){ document.getElementById('routeInfo').scrollIntoView({behavior:'smooth',block:'center'}); },300); };
   document.getElementById('btnBottomRide').onclick=function(){ document.getElementById('btnRide').click(); };
   document.getElementById('btnNavigate').onclick=startNav;
-  document.getElementById('btnNavStop').onclick=stopNav; document.getElementById('btnLocateMenu').onclick=locate;
+  document.getElementById('btnNavStop').onclick=stopNav; document.getElementById('btn3d').onclick=function(){ var on=document.body.classList.toggle('mode3d'); this.textContent=on?'2D':'3D'; toast(on?'Vista 3D':'Vista 2D'); }; document.getElementById('btnLocateMenu').onclick=locate;
   document.getElementById('btnTiles').onclick=function(){ downloadTiles(); };
   function downloadTiles(){ var zc=Math.min(17,Math.max(12,map.getZoom())); var b=map.getBounds(); var jobs=[]; [zc-1,zc,zc+1].forEach(function(z){ if(z<11||z>17) return; var nw=map.project([b.getNorth(),b.getWest()],z), se=map.project([b.getSouth(),b.getEast()],z); var x0=Math.floor(nw.x/256), x1=Math.floor(se.x/256), y0=Math.floor(nw.y/256), y1=Math.floor(se.y/256); for(var x=x0;x<=x1;x++) for(var y=y0;y<=y1;y++) jobs.push({z:z,x:x,y:y}); });
     if(jobs.length>1500){ toast('Zona troppo grande: '+jobs.length+' tile, zooma di piu (max 1500)'); return; }
