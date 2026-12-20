@@ -29,3 +29,12 @@ npx @capawesome/capacitor-assets generate --android --iconBackgroundColor "#168A
    ```
 
 Il colore di sfondo usato è il verde del tema (`#168A45`).
+
+## Aggiornamenti automatici
+
+L'app si aggiorna da sola dalle GitHub Releases: controllo ogni 12 ore,
+notifica e installazione dall'app (plugin locale `plugins/app-updater`).
+Serve un passo manuale una volta sola — incollare `docs/workflow-main.yml`
+in `.github/workflows/main.yml` — e la prima APK con la nuova firma fissa
+va installata disinstallando prima la vecchia. Dettagli in
+[`docs/aggiornamenti.md`](docs/aggiornamenti.md).

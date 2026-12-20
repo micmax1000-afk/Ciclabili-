@@ -22,3 +22,7 @@ android/local.properties
 # Log e file temporanei
 *.log
 .DS_Store
+
+# Ma il codice Android dei plugin locali va versionato
+!plugins/*/android/
+!plugins/*/android/**
