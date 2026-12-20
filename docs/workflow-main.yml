@@ -1,0 +1,152 @@
+# Workflow completo con aggiornamento automatico (Fase 3).
+#
+# PASSO MANUALE (una volta sola): copia tutto questo file in
+# .github/workflows/main.yml, sostituendo il contenuto attuale.
+# (Il connettore GitHub non può scrivere in .github/workflows.)
+#
+# Cosa fa in più rispetto al workflow attuale (tutti gli step esistenti
+# restano: icona da icon-512.png, sync, plugin GPS, Pages):
+# - gira anche sulle pull request (test + compilazione, nessuna release,
+#   nessun deploy Pages);
+# - esegue i test JS (npm test) e i test unitari Android
+#   (./gradlew testDebugUnitTest, include la logica del plugin updater);
+# - firma l'APK sempre con la stessa chiave debug fissa
+#   (resources/signing/ciclabili-debug.keystore.b64, decodificata in
+#   ~/.android/debug.keystore): senza, ogni build CI ha una firma casuale
+#   e non si installa sopra la precedente;
+# - versionCode = 1000 + GITHUB_RUN_NUMBER e versionName da package.json,
+#   impostati con sed sul progetto Android generato;
+# - a ogni push su main pubblica una GitHub Release
+#   v<versione>-b<versionCode> con l'APK (ciclabile-italia.apk): è quella
+#   che l'app controlla per avvisare delle nuove versioni. Le note della
+#   release sono il messaggio del commit.
+
+name: Build APK + Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Verifica Node
+        run: node -v && npm -v
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Installa dipendenze
+        run: npm install --no-audit --no-fund
+      - name: Test JS
+        run: npm test
+      - name: Prepara www
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          cp icon-512.png www/icon-512.png
+          cp node_modules/@capacitor/core/dist/capacitor.js www/capacitor.js
+      - name: Crea progetto Android e genera runtime per il plugin GPS
+        run: |
+          npx cap add android
+          mkdir -p android/app/src/main/assets/public
+          cp index.html android/app/src/main/assets/public/index.html
+          cp icon-512.png android/app/src/main/assets/public/icon-512.png
+          cp node_modules/@capacitor/core/dist/capacitor.js android/app/src/main/assets/public/capacitor.js
+          npx cap sync android
+      - name: Prepara icona sorgente
+        run: |
+          mkdir -p assets
+          cp icon-512.png assets/logo.png
+          cp icon-512.png assets/icon.png
+      - name: Genera asset Android (icone e splash)
+        run: |
+          npx @capawesome/capacitor-assets generate --android --iconBackgroundColor "#168A45" --splashBackgroundColor "#168A45"
+      - name: Sincronizza dopo le icone
+        run: npx cap sync android
+      - name: Versione, numero di build e firma fissa
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          BUILD="$((1000 + GITHUB_RUN_NUMBER))"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          # versionCode/versionName nel progetto generato: il tag della
+          # release (v<versione>-b<BUILD>) deve coincidere col versionCode.
+          sed -i -E "s/versionCode [0-9]+/versionCode $BUILD/; s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" android/app/build.gradle
+          grep -E 'versionCode|versionName' android/app/build.gradle
+          # Firma debug fissa: la chiave sta nel repo come testo base64
+          # (il connettore GitHub scrive solo UTF-8).
+          mkdir -p ~/.android
+          base64 -d resources/signing/ciclabili-debug.keystore.b64 > ~/.android/debug.keystore
+      - name: Test unitari Android
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --stacktrace
+      - name: Compila APK
+        run: |
+          cd android
+          ./gradlew assembleDebug --stacktrace
+      - name: Rinomina APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Ciclabile-Italia.apk
+      - name: Carica APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: Ciclabile-Italia-APK
+          path: Ciclabile-Italia.apk
+      - name: Carica sito per Pages
+        uses: actions/upload-artifact@v5
+        with:
+          name: www-sito
+          path: www/
+      # Solo push su main: pubblica la release che l'app usa per aggiornarsi.
+      - name: Pubblica la release per l'aggiornamento automatico
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp Ciclabile-Italia.apk ciclabile-italia.apk
+          gh release create "v${VERSION}-b${BUILD}" ciclabile-italia.apk \
+            --title "Ciclabile Italia ${VERSION} (build ${BUILD})" \
+            --notes "$(git log -1 --pretty=%B)"
+
+  deploy-pages:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: build-apk
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Scarica sito
+        uses: actions/download-artifact@v5
+        with:
+          name: www-sito
+          path: www
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload sito
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'www'
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
